@@ -1,0 +1,1 @@
+terraform import aqs_box_volume.data prj_abc123/vol_def456
