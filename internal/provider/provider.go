@@ -44,7 +44,8 @@ func (p *aqsProvider) Metadata(_ context.Context, _ provider.MetadataRequest, re
 
 func (p *aqsProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manage [AQS Cloud](https://aqscloud.online) projects, containers, virtual machines, volumes, domains and managed databases.",
+		MarkdownDescription: "Manage [AQS Cloud](https://aqscloud.online) infrastructure as code: projects, containers, virtual machines (Boxes), " +
+			"load balancers, domains, object storage, managed databases and realtime servers.",
 		Attributes: map[string]schema.Attribute{
 			"token": schema.StringAttribute{
 				MarkdownDescription: "AQS Cloud API token. Defaults to the `AQS_TOKEN` environment variable.",

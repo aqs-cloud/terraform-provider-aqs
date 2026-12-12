@@ -1,0 +1,53 @@
+---
+page_title: "{{.ProviderShortName}} Provider"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.ProviderShortName}} Provider
+
+{{ .Description | trimspace }}
+
+What you can manage:
+
+- **Projects**: projects and the environment variables their containers share.
+- **Containers**: containers that run a ready-made image, their volumes, public endpoints and custom domains.
+- **Boxes**: virtual machines, their disks, port mappings, firewalls and gateways.
+- **Networking**: custom domains and load balancers.
+- **Storage**: buckets and the keys that give access to them.
+- **Databases and realtime**: PostgreSQL, MySQL and libSQL instances with their users, and realtime servers with their apps.
+
+Resources are grouped the same way in the navigation.
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+## Authentication
+
+The provider signs in with an AQS Cloud API token.
+
+1. Sign in to the [AQS Cloud dashboard](https://dashboard.aqscloud.online).
+2. Open **Profile**, then **API tokens**, and create a token.
+3. Give it to Terraform through the `AQS_TOKEN` environment variable:
+
+```shell
+export AQS_TOKEN="..."
+```
+
+The `token` argument of the `provider` block does the same, but keep tokens out of files you commit.
+
+## A first deployment
+
+This creates a project, runs a container in it and gives it a public HTTPS address.
+
+{{ tffile "examples/getting-started/main.tf" }}
+
+Run `terraform init`, then `terraform apply`. The `url` output is the address of the container.
+
+## Requirements
+
+- Terraform 1.0 or later (tested with 1.17).
+- Terraform 1.14 or later for the actions (`aqs_box_reboot` and `aqs_managed_instance_upgrade`).
+
+{{ .SchemaMarkdown | trimspace }}

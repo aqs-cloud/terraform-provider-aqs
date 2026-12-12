@@ -117,4 +117,15 @@ With `dev_overrides`, skip `terraform init`.
 
 ## Releasing
 
-Tag a version and run `goreleaser release` with `GPG_FINGERPRINT` set. The [Terraform Registry](https://registry.terraform.io) needs the repository to be public and named `terraform-provider-aqs`, and the GPG public key added to the registry account.
+Add the changes to `CHANGELOG.md`, then push a version tag:
+
+```sh
+git tag -s v0.2.0 -m v0.2.0
+git push origin v0.2.0
+```
+
+The `Release` workflow builds the provider for every platform, signs the checksums with the key in the `GPG_PRIVATE_KEY` and `PASSPHRASE` repository secrets and publishes a GitHub release, which the [Terraform Registry](https://registry.terraform.io/providers/aqs-cloud/aqs/latest) picks up within a few minutes. The registry keeps the documentation of each version as it was released: run `make docs` and commit `docs/` before tagging.
+
+## License
+
+[Mozilla Public License 2.0](LICENSE).
