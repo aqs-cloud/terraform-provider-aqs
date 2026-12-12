@@ -1,0 +1,1 @@
+terraform import aqs_database_instance.main prj_abc123/mi_def456
