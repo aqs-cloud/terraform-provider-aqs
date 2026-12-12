@@ -1,0 +1,1 @@
+terraform import aqs_container_endpoint.web prj_abc123/cont_def456/ITGplsqJbJNzfYWO

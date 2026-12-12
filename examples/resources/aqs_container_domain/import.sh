@@ -1,0 +1,1 @@
+terraform import aqs_container_domain.shop prj_abc123/cont_def456/dom_ghi789
