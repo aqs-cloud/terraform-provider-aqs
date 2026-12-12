@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (Unreleased)
+## 0.2.0 (December 12, 2026)
 
 - New: global projects. The `aqs_global_project` resource and data source manage a global project, one project across every region with one bill. An `aqs_project` with the new `global_project_id` attribute is the global project's regional project of its `type` in its `region_id`, created on first use; destroying it only removes it from the state, and AQS Cloud deletes it with the emptied global project. Destroying an `aqs_global_project` waits a few minutes for the deletion of its resources to be counted.
 - `aqs_project`: `name` is now optional and must be left out with `global_project_id` (the project carries the global project's name); it is still required for a classic project. The `aqs_project` data source returns `global_project_id`.
