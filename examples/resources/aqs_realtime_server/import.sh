@@ -1,0 +1,1 @@
+terraform import aqs_realtime_server.events prj_abc123/mi_def456
