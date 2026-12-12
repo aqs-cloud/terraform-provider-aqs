@@ -1,0 +1,1 @@
+terraform import aqs_storage_bucket.uploads prj_abc123/uploads
