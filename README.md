@@ -13,9 +13,13 @@ terraform {
 
 provider "aqs" {} # reads the token from AQS_TOKEN
 
+resource "aqs_global_project" "shop" {
+  name = "shop"
+}
+
 resource "aqs_project" "shop" {
-  name      = "shop"
-  region_id = "reg_kgl1"
+  global_project_id = aqs_global_project.shop.id
+  region_id         = "reg_kgl1"
 }
 
 resource "aqs_container" "web" {
@@ -30,7 +34,8 @@ resource "aqs_container" "web" {
 
 | Resource | What it is |
 |---|---|
-| `aqs_project` | A project |
+| `aqs_global_project` | A global project: one project across every region |
+| `aqs_project` | A regional project, in a global project (`global_project_id`) or classic |
 | `aqs_project_env` | The environment variables shared by a project's containers |
 | `aqs_volume` | A persistent volume |
 | `aqs_container` | A container running a ready-made image |
@@ -52,7 +57,7 @@ resource "aqs_container" "web" {
 | `aqs_realtime_server` | A managed realtime (WebSocket) server |
 | `aqs_realtime_app` | An app on a realtime server |
 
-Data sources: `aqs_regions`, `aqs_project` and `aqs_box_images`.
+Data sources: `aqs_regions`, `aqs_global_project`, `aqs_project` and `aqs_box_images`.
 
 Actions (Terraform 1.14 or later), for one-off operations: `aqs_box_reboot` reboots a Box, and `aqs_managed_instance_upgrade` moves a database or realtime server to the newest release of its version.
 

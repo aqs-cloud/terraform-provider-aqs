@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (Unreleased)
+
+- New: global projects. The `aqs_global_project` resource and data source manage a global project, one project across every region with one bill. An `aqs_project` with the new `global_project_id` attribute is the global project's regional project of its `type` in its `region_id`, created on first use; destroying it only removes it from the state, and AQS Cloud deletes it with the emptied global project. Destroying an `aqs_global_project` waits a few minutes for the deletion of its resources to be counted.
+- `aqs_project`: `name` is now optional and must be left out with `global_project_id` (the project carries the global project's name); it is still required for a classic project. The `aqs_project` data source returns `global_project_id`.
+- The documentation and the first deployment use global projects. `aqs_project` without `global_project_id` creates a classic single-region project exactly as before.
+
 ## 0.1.2 (December 12, 2026)
 
 - Fixed: an environment variable whose value is only known during the apply, such as another resource's attribute or a Terraform variable, made the plan fail with "Value Conversion Error". This affected `env` and `secret_env` of `aqs_container` and `variables` and `secret_variables` of `aqs_project_env`.

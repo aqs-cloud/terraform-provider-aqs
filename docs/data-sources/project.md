@@ -28,6 +28,7 @@ data "aqs_project" "shop" {
 ### Read-Only
 
 - `created_at` (String) When the project was created.
+- `global_project_id` (String) The global project the project belongs to; null for a classic project.
 - `name` (String) Project name.
 - `network_name` (String) Name of the project's private network.
 - `organization_id` (String) Organization that owns the project, if any.

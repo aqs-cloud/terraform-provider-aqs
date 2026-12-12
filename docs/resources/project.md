@@ -3,25 +3,39 @@
 page_title: "aqs_project Resource - aqs"
 subcategory: 'Projects'
 description: |-
-  An AQS Cloud project. Containers and volumes live in a cell project, virtual machines in a box project and managed databases in a managed project.
+  An AQS Cloud regional project. Containers and volumes live in a cell project, virtual machines in a box project and managed databases in a managed project.
+  Set global_project_id (recommended) to place the project in an aqs_global_project: the provider then uses the global project's regional project of that type in that region, created on first use, and the project's name is the global project's. Without global_project_id it creates a classic single-region project.
 ---
 
 # aqs_project (Resource)
 
-An AQS Cloud project. Containers and volumes live in a `cell` project, virtual machines in a `box` project and managed databases in a `managed` project.
+An AQS Cloud regional project. Containers and volumes live in a `cell` project, virtual machines in a `box` project and managed databases in a `managed` project.
+
+Set `global_project_id` (recommended) to place the project in an `aqs_global_project`: the provider then uses the global project's regional project of that type in that region, created on first use, and the project's name is the global project's. Without `global_project_id` it creates a classic single-region project.
 
 ## Example Usage
 
 ```terraform
-# A project for containers and volumes.
+# Recommended: a project in a global project. Its name is the global
+# project's, and AQS Cloud deletes it with the emptied global project.
+resource "aqs_global_project" "shop" {
+  name = "shop"
+}
+
 resource "aqs_project" "shop" {
-  name      = "shop"
+  global_project_id = aqs_global_project.shop.id
+  region_id         = "reg_kgl1"
+}
+
+# A classic single-region project for containers and volumes.
+resource "aqs_project" "legacy" {
+  name      = "legacy"
   region_id = "reg_kgl1"
 }
 
-# A project for managed databases.
+# A classic project for managed databases.
 resource "aqs_project" "data" {
-  name            = "shop-data"
+  name            = "legacy-data"
   region_id       = "reg_kgl1"
   type            = "managed"
   managed_service = "database"
@@ -33,12 +47,13 @@ resource "aqs_project" "data" {
 
 ### Required
 
-- `name` (String) Project name. Changing it replaces the project.
 - `region_id` (String) Region ID, such as `reg_kgl1`; the `aqs_regions` data source lists them. Changing it replaces the project. AQS Cloud reports the region of a `managed` project as `global`; the provider keeps the value you set.
 
 ### Optional
 
+- `global_project_id` (String) ID of the `aqs_global_project` to place the project in. The project is then the global project's regional project of this `type` in `region_id` (for `managed`, AQS Cloud places the service and ignores the region); two `aqs_project` with the same global project, type and region get the same project. Destroying such a project only removes it from the Terraform state: AQS Cloud deletes it with the emptied global project. Changing it replaces the project.
 - `managed_service` (String) For a `managed` project, the service it holds: `database`, `realtime` or `stream`. Changing it replaces the project.
+- `name` (String) Project name. Required for a classic project, where changing it replaces the project. Leave it out with `global_project_id`: the project then carries the global project's name.
 - `organization_id` (String) Organization that owns the project. Omit it for a personal project. Changing it replaces the project.
 - `type` (String) Project type: `cell` (containers, the default), `box`, `storage`, `mail`, `managed` or `analytics`. Changing it replaces the project.
 

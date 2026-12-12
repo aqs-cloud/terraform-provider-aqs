@@ -1,8 +1,14 @@
 data "aqs_regions" "all" {}
 
+# One project across every region, with one bill.
+resource "aqs_global_project" "shop" {
+  name = "shop"
+}
+
+# The project's containers in the first region.
 resource "aqs_project" "shop" {
-  name      = "shop"
-  region_id = data.aqs_regions.all.regions[0].id
+  global_project_id = aqs_global_project.shop.id
+  region_id         = data.aqs_regions.all.regions[0].id
 }
 
 resource "aqs_container" "web" {

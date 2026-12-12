@@ -10,7 +10,7 @@ Manage [AQS Cloud](https://aqscloud.online) infrastructure as code: projects, co
 
 What you can manage:
 
-- **Projects**: projects and the environment variables their containers share.
+- **Projects**: global projects (one project across every region), their regional projects, classic single-region projects, and the environment variables their containers share.
 - **Containers**: containers that run a ready-made image, their volumes, public endpoints and custom domains.
 - **Boxes**: virtual machines, their disks, port mappings, firewalls and gateways.
 - **Networking**: custom domains and load balancers.
@@ -50,14 +50,22 @@ The `token` argument of the `provider` block does the same, but keep tokens out 
 
 ## A first deployment
 
-This creates a project, runs a container in it and gives it a public HTTPS address.
+This creates a global project, runs a container in it in the first region and gives it a public HTTPS address.
+
+An `aqs_global_project` provisions nothing by itself. Each `aqs_project` that sets `global_project_id` is the global project's regional project of a type (`cell` for containers, `box`, `storage`, `managed`) in a region, created on first use; its `id` goes to the resources as `project_id`, as for any project. New configurations should use global projects: an `aqs_project` without `global_project_id` still creates a classic single-region project, as before.
 
 ```terraform
 data "aqs_regions" "all" {}
 
+# One project across every region, with one bill.
+resource "aqs_global_project" "shop" {
+  name = "shop"
+}
+
+# The project's containers in the first region.
 resource "aqs_project" "shop" {
-  name      = "shop"
-  region_id = data.aqs_regions.all.regions[0].id
+  global_project_id = aqs_global_project.shop.id
+  region_id         = data.aqs_regions.all.regions[0].id
 }
 
 resource "aqs_container" "web" {
