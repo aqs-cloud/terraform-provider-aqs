@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -143,7 +144,7 @@ func listValue(ctx context.Context, values []string, prior types.List, diags *di
 	return out
 }
 
-func sortedKeys(values map[string]string) []string {
+func sortedKeys[V any](values map[string]V) []string {
 	keys := make([]string, 0, len(values))
 	for key := range values {
 		keys = append(keys, key)
@@ -308,4 +309,18 @@ func deleteManagedInstance(ctx context.Context, api *client.Client, projectID, i
 		}
 		return instance.Status == "deleted", nil
 	})
+}
+
+// projectRollouts keeps a change to a project's variables apart from changes
+// to its containers within one Terraform run. AQS Cloud redeploys every
+// container of the project when its variables change. A container setting
+// saved during that redeploy is stored but never reaches the running
+// container, and a variables change made while a container is deploying
+// skips that container. Terraform changes both at once when it can, so the
+// variables take the lock alone while the containers share it.
+var projectRollouts sync.Map
+
+func projectRollout(projectID string) *sync.RWMutex {
+	lock, _ := projectRollouts.LoadOrStore(projectID, &sync.RWMutex{})
+	return lock.(*sync.RWMutex)
 }

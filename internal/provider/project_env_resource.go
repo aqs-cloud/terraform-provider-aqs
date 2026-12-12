@@ -99,12 +99,13 @@ func (r *projectEnvResource) ValidateConfig(ctx context.Context, req resource.Va
 
 // validateEnvMaps rejects a name used as both a plain and a secret variable,
 // and more variables than the API accepts (limit 0 means no limit).
-func validateEnvMaps(ctx context.Context, plain, secret types.Map, plainName, secretName string, limit int, diags *diag.Diagnostics) {
+func validateEnvMaps(_ context.Context, plain, secret types.Map, plainName, secretName string, limit int, diags *diag.Diagnostics) {
 	if plain.IsUnknown() || secret.IsUnknown() {
 		return
 	}
-	plainVars := stringMap(ctx, plain, diags)
-	secretVars := stringMap(ctx, secret, diags)
+	// Only the names are read: a value may not be known before the apply
+	// (another resource's id, a variable).
+	plainVars, secretVars := plain.Elements(), secret.Elements()
 	for _, key := range sortedKeys(secretVars) {
 		if _, dup := plainVars[key]; dup {
 			diags.AddAttributeError(path.Root(secretName), "Duplicate environment variable",
@@ -118,6 +119,9 @@ func validateEnvMaps(ctx context.Context, plain, secret types.Map, plainName, se
 }
 
 func (r *projectEnvResource) set(ctx context.Context, model *projectEnvModel, diags *diag.Diagnostics) {
+	lock := projectRollout(model.ProjectID.ValueString())
+	lock.Lock()
+	defer lock.Unlock()
 	plain := stringMap(ctx, model.Variables, diags)
 	secret := stringMap(ctx, model.SecretVariables, diags)
 	if diags.HasError() {
@@ -198,6 +202,9 @@ func (r *projectEnvResource) Delete(ctx context.Context, req resource.DeleteRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	lock := projectRollout(state.ID.ValueString())
+	lock.Lock()
+	defer lock.Unlock()
 	if err := r.api.SetProjectEnv(ctx, state.ID.ValueString(), nil); err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Could not clear project environment variables", err.Error())
 	}

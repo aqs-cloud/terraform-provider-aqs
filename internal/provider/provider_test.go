@@ -244,6 +244,54 @@ func TestAccStack(t *testing.T) {
 			},
 		},
 	})
+	// The second step changed the project's variables and the container's
+	// settings in one apply: the container change must not land in the
+	// middle of the redeploy that the variables cause.
+	if lost := api.LostUpdates(); lost != 0 {
+		t.Fatalf("%d container updates were sent while the project was redeploying its containers", lost)
+	}
+}
+
+// Values that are only known during the apply, such as another resource's
+// id, are ordinary in environment variables.
+func TestAccEnvFromOtherResources(t *testing.T) {
+	api := setup(t)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testFactories,
+		CheckDestroy:             destroyed(api),
+		Steps: []resource.TestStep{{
+			Config: `
+resource "aqs_project" "app" {
+  name      = "shop"
+  region_id = "reg_kgl1"
+}
+
+resource "aqs_volume" "data" {
+  project_id = aqs_project.app.id
+  name       = "data"
+  size_gb    = 1
+}
+
+resource "aqs_project_env" "app" {
+  project_id       = aqs_project.app.id
+  variables        = { DATA_VOLUME = aqs_volume.data.id }
+  secret_variables = { DATA_VOLUME_SECRET = aqs_volume.data.id }
+}
+
+resource "aqs_container" "web" {
+  project_id = aqs_project.app.id
+  name       = "web"
+  image      = "nginx:1.29"
+  env        = { DATA_VOLUME = aqs_volume.data.id }
+  secret_env = { DATA_VOLUME_SECRET = aqs_volume.data.id }
+}
+`,
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttrPair("aqs_container.web", "env.DATA_VOLUME", "aqs_volume.data", "id"),
+				resource.TestCheckResourceAttrPair("aqs_project_env.app", "variables.DATA_VOLUME", "aqs_volume.data", "id"),
+			),
+		}},
+	})
 }
 
 func TestAccDomain(t *testing.T) {

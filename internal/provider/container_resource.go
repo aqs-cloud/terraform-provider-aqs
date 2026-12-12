@@ -279,8 +279,19 @@ func mountModels(ctx context.Context, list types.Set, diags *diag.Diagnostics) [
 	return out
 }
 
-// waitSettled waits until the container is no longer being rolled out.
+// waitSettled waits until the container is no longer being rolled out, and
+// fails when the rollout left it in the error state.
 func (r *containerResource) waitSettled(ctx context.Context, projectID, containerID string) (client.Container, error) {
+	container, err := r.waitIdle(ctx, projectID, containerID)
+	if err == nil && container.Status == "error" {
+		err = fmt.Errorf("container %s is in the error state; check its logs with `aqs logs`", containerID)
+	}
+	return container, err
+}
+
+// waitIdle waits until no deployment of the container is running, whatever
+// state the last one left it in.
+func (r *containerResource) waitIdle(ctx context.Context, projectID, containerID string) (client.Container, error) {
 	var container client.Container
 	err := waitUntil(ctx, longWait, "container "+containerID+" to finish deploying", func() (bool, error) {
 		var err error
@@ -289,8 +300,6 @@ func (r *containerResource) waitSettled(ctx context.Context, projectID, containe
 			return false, err
 		}
 		switch container.Status {
-		case "error":
-			return false, fmt.Errorf("container %s is in the error state; check its logs with `aqs logs`", containerID)
 		case "pending", "building", "deploying":
 			return false, nil
 		}
@@ -378,6 +387,10 @@ func (r *containerResource) Create(ctx context.Context, req resource.CreateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	lock := projectRollout(plan.ProjectID.ValueString())
+	lock.RLock()
+	defer lock.RUnlock()
 
 	input := client.CreateContainerInput{
 		Name:   plan.Name.ValueString(),
@@ -494,6 +507,17 @@ func (r *containerResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	projectID, id := state.ProjectID.ValueString(), state.ID.ValueString()
+	lock := projectRollout(projectID)
+	lock.RLock()
+	defer lock.RUnlock()
+	// A setting saved while the container is deploying is stored without
+	// being applied, so a deployment started outside this run goes first.
+	// A container in the error state is still updated: the change may be
+	// what repairs it.
+	if _, err := r.waitIdle(ctx, projectID, id); err != nil {
+		resp.Diagnostics.AddError("Container is not ready to be updated", err.Error())
+		return
+	}
 	if changed {
 		if err := r.api.PatchContainerConfig(ctx, projectID, id, patch); err != nil {
 			resp.Diagnostics.AddError("Could not update container", err.Error())
@@ -559,6 +583,9 @@ func (r *containerResource) Delete(ctx context.Context, req resource.DeleteReque
 		return
 	}
 	projectID, id := state.ProjectID.ValueString(), state.ID.ValueString()
+	lock := projectRollout(projectID)
+	lock.RLock()
+	defer lock.RUnlock()
 	if err := r.api.RemoveContainer(ctx, projectID, id); err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Could not remove container", err.Error())
 		return

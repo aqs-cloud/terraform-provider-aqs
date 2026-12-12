@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Token is the bearer token the fake accepts.
@@ -36,6 +37,9 @@ type container struct {
 	ID, ProjectID string
 	Body          map[string]any
 	polls         int
+	// rolling is set while a change to the project's variables redeploys the
+	// container.
+	rolling bool
 }
 
 type domain struct {
@@ -74,6 +78,7 @@ type Server struct {
 	mappings   map[string]*portMapping
 	boxOps     []*boxOp
 	calls      []string
+	lost       int
 	imageRoute string
 	x          *ext
 }
@@ -418,7 +423,33 @@ func (s *Server) setEnv(w http.ResponseWriter, r *http.Request) {
 		vars = append(vars, map[string]any{"id": "penv_" + strconv.Itoa(n), "key": str(v, "key"), "value": str(v, "value"), "isSecret": flag(v, "isSecret")})
 	}
 	p.env = vars
-	ok(w, map[string]any{"success": true, "count": len(vars), "redeployed": 0})
+	// The API redeploys the project's containers before it answers, and other
+	// requests are served meanwhile.
+	redeployed := []*container{}
+	for _, c := range s.containers {
+		if c.ProjectID == p.ID {
+			c.rolling = true
+			redeployed = append(redeployed, c)
+		}
+	}
+	if len(redeployed) > 0 {
+		s.mu.Unlock()
+		time.Sleep(150 * time.Millisecond)
+		s.mu.Lock()
+		for _, c := range redeployed {
+			c.rolling = false
+		}
+	}
+	ok(w, map[string]any{"success": true, "count": len(vars), "redeployed": len(redeployed)})
+}
+
+// LostUpdates counts container settings saved while the container was being
+// redeployed: the real API stores them without applying them to the running
+// container.
+func (s *Server) LostUpdates() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lost
 }
 
 // --- volumes ---
@@ -671,6 +702,9 @@ func (s *Server) patchContainer(w http.ResponseWriter, r *http.Request) {
 		}
 		c.Body["resources"] = map[string]any{"cpu": resources["cpu"], "ram": resources["ram"], "storage": resources["storage"]}
 		c.Body["tier"] = str(resources, "tier")
+	}
+	if c.rolling {
+		s.lost++
 	}
 	c.polls = 1
 	ok(w, map[string]any{"success": true, "mode": "restart"})
