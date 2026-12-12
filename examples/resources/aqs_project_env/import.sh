@@ -1,0 +1,1 @@
+terraform import aqs_project_env.shop prj_abc123

@@ -1,0 +1,1 @@
+terraform import aqs_realtime_app.shop prj_abc123/mi_def456/app_ghi789
