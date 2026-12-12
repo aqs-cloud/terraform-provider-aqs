@@ -1,0 +1,1 @@
+terraform import aqs_box_firewall.web prj_abc123/box_def456
