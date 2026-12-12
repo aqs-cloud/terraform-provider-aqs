@@ -1,6 +1,8 @@
 # Builds the release files the Terraform Registry expects. Needs a GPG key:
 # set GPG_FINGERPRINT before running `goreleaser release`.
 version: 2
+# The Terraform Registry reads the files by this name.
+project_name: terraform-provider-aqs
 before:
   hooks:
     - go mod tidy
