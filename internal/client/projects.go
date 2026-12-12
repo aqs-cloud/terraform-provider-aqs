@@ -17,6 +17,9 @@ type Project struct {
 	RegionID       string         `json:"regionId"`
 	Region         *ProjectRegion `json:"region"`
 	CreatedAt      string         `json:"createdAt"`
+	// GlobalProjectID is the parent global project of a child; empty for a
+	// classic project.
+	GlobalProjectID string `json:"globalProjectId"`
 }
 
 // ProjectRegion is the region object of a project.

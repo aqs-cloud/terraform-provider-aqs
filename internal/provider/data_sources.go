@@ -109,14 +109,15 @@ type projectDataSource struct {
 }
 
 type projectDataModel struct {
-	ID             types.String `tfsdk:"id"`
-	Name           types.String `tfsdk:"name"`
-	Type           types.String `tfsdk:"type"`
-	RegionID       types.String `tfsdk:"region_id"`
-	OrganizationID types.String `tfsdk:"organization_id"`
-	Status         types.String `tfsdk:"status"`
-	NetworkName    types.String `tfsdk:"network_name"`
-	CreatedAt      types.String `tfsdk:"created_at"`
+	ID              types.String `tfsdk:"id"`
+	Name            types.String `tfsdk:"name"`
+	Type            types.String `tfsdk:"type"`
+	RegionID        types.String `tfsdk:"region_id"`
+	OrganizationID  types.String `tfsdk:"organization_id"`
+	Status          types.String `tfsdk:"status"`
+	NetworkName     types.String `tfsdk:"network_name"`
+	CreatedAt       types.String `tfsdk:"created_at"`
+	GlobalProjectID types.String `tfsdk:"global_project_id"`
 }
 
 func newProjectDataSource() datasource.DataSource { return &projectDataSource{} }
@@ -129,14 +130,15 @@ func (d *projectDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "An existing AQS Cloud project, looked up by ID.",
 		Attributes: map[string]schema.Attribute{
-			"id":              schema.StringAttribute{Required: true, MarkdownDescription: "Project ID."},
-			"name":            schema.StringAttribute{Computed: true, MarkdownDescription: "Project name."},
-			"type":            schema.StringAttribute{Computed: true, MarkdownDescription: "Project type, such as `cell` or `managed`."},
-			"region_id":       schema.StringAttribute{Computed: true, MarkdownDescription: "Region the project is in."},
-			"organization_id": schema.StringAttribute{Computed: true, MarkdownDescription: "Organization that owns the project, if any."},
-			"status":          schema.StringAttribute{Computed: true, MarkdownDescription: "Project status."},
-			"network_name":    schema.StringAttribute{Computed: true, MarkdownDescription: "Name of the project's private network."},
-			"created_at":      schema.StringAttribute{Computed: true, MarkdownDescription: "When the project was created."},
+			"id":                schema.StringAttribute{Required: true, MarkdownDescription: "Project ID."},
+			"name":              schema.StringAttribute{Computed: true, MarkdownDescription: "Project name."},
+			"type":              schema.StringAttribute{Computed: true, MarkdownDescription: "Project type, such as `cell` or `managed`."},
+			"region_id":         schema.StringAttribute{Computed: true, MarkdownDescription: "Region the project is in."},
+			"organization_id":   schema.StringAttribute{Computed: true, MarkdownDescription: "Organization that owns the project, if any."},
+			"status":            schema.StringAttribute{Computed: true, MarkdownDescription: "Project status."},
+			"network_name":      schema.StringAttribute{Computed: true, MarkdownDescription: "Name of the project's private network."},
+			"created_at":        schema.StringAttribute{Computed: true, MarkdownDescription: "When the project was created."},
+			"global_project_id": schema.StringAttribute{Computed: true, MarkdownDescription: "The global project the project belongs to; null for a classic project."},
 		},
 	}
 }
@@ -157,13 +159,14 @@ func (d *projectDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &projectDataModel{
-		ID:             types.StringValue(project.ID),
-		Name:           types.StringValue(project.Name),
-		Type:           types.StringValue(project.Type),
-		RegionID:       stringOrNull(project.RegionIdentifier()),
-		OrganizationID: stringOrNull(project.OrganizationID),
-		Status:         types.StringValue(project.Status),
-		NetworkName:    types.StringValue(project.NetworkName),
-		CreatedAt:      types.StringValue(project.CreatedAt),
+		ID:              types.StringValue(project.ID),
+		Name:            types.StringValue(project.Name),
+		Type:            types.StringValue(project.Type),
+		RegionID:        stringOrNull(project.RegionIdentifier()),
+		OrganizationID:  stringOrNull(project.OrganizationID),
+		Status:          types.StringValue(project.Status),
+		NetworkName:     types.StringValue(project.NetworkName),
+		CreatedAt:       types.StringValue(project.CreatedAt),
+		GlobalProjectID: stringOrNull(project.GlobalProjectID),
 	})...)
 }

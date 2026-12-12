@@ -101,6 +101,7 @@ func (p *aqsProvider) Configure(ctx context.Context, req provider.ConfigureReque
 func (p *aqsProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		newProjectResource,
+		newGlobalProjectResource,
 		newProjectEnvResource,
 		newVolumeResource,
 		newContainerResource,
@@ -135,6 +136,7 @@ func (p *aqsProvider) DataSources(_ context.Context) []func() datasource.DataSou
 	return []func() datasource.DataSource{
 		newRegionsDataSource,
 		newProjectDataSource,
+		newGlobalProjectDataSource,
 		newBoxImagesDataSource,
 	}
 }

@@ -22,9 +22,11 @@ const Token = "test-token"
 
 type project struct {
 	ID, Name, Type, RegionID, OrganizationID, ManagedService string
-	polls                                                    int
-	needsSync                                                bool
-	env                                                      []map[string]any
+	// GlobalProjectID is the parent of a global project's child.
+	GlobalProjectID string
+	polls           int
+	needsSync       bool
+	env             []map[string]any
 }
 
 type volume struct {
@@ -81,6 +83,7 @@ type Server struct {
 	lost       int
 	imageRoute string
 	x          *ext
+	globals    map[string]*globalProject
 }
 
 // How the image route misbehaves, for SetImageRoute.
@@ -112,6 +115,7 @@ func New() *Server {
 		boxVolumes: map[string]*boxVolume{},
 		mappings:   map[string]*portMapping{},
 		x:          newExt(),
+		globals:    map[string]*globalProject{},
 	}
 	mux := http.NewServeMux()
 	p := "/api/v1/projects/{projectId}"
@@ -151,6 +155,9 @@ func New() *Server {
 		"DELETE " + i + "/users/{userName}/delete":   s.deleteUser,
 	}
 	for pattern, handler := range s.boxRoutes(p) {
+		routes[pattern] = handler
+	}
+	for pattern, handler := range s.globalRoutes() {
 		routes[pattern] = handler
 	}
 	for pattern, handler := range s.moreRoutes(p) {
@@ -210,6 +217,9 @@ func (s *Server) Empty() error {
 	boxParts := len(s.boxes) + len(s.boxVolumes) + len(s.mappings)
 	if n := s.x.leftovers(); n > 0 {
 		return fmt.Errorf("fake API still holds %d endpoints, attached domains, load balancers, buckets, keys, firewalls, gateways or realtime apps", n)
+	}
+	if n := len(s.globals); n > 0 {
+		return fmt.Errorf("fake API still holds %d global projects", n)
 	}
 	if n := len(s.projects) + len(s.volumes) + len(s.containers) + len(s.domains) + live + envs + boxParts; n > 0 {
 		return fmt.Errorf("fake API still holds %d projects, %d volumes, %d containers, %d domains, %d instances, %d env vars, %d boxes, %d box volumes, %d port mappings",
@@ -354,13 +364,17 @@ func (s *Server) getProject(w http.ResponseWriter, r *http.Request) {
 		"id": p.ID, "name": p.Name, "type": p.Type, "networkName": "net-" + p.ID, "status": status,
 		"ownership": "personal", "organizationId": p.OrganizationID,
 		"region":    map[string]any{"id": region, "name": "Kigali", "location": "Kigali, Rwanda"},
-		"createdAt": createdAt,
+		"createdAt": createdAt, "globalProjectId": nullable(p.GlobalProjectID),
 	})
 }
 
 func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request) {
 	p := s.project(w, r)
 	if p == nil {
+		return
+	}
+	if p.GlobalProjectID != "" {
+		fail(w, http.StatusConflict, "GLOBAL_PROJECT_CHILD", "This project is part of a global project; delete the global project instead.")
 		return
 	}
 	for _, in := range s.instances {
