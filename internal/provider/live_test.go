@@ -62,11 +62,12 @@ resource "aqs_container" "live" {
 }
 `
 
-func TestLiveCell(t *testing.T) {
-	region := liveSetup(t)
+func TestLiveCell(t *testing.T) { resource.Test(t, cellCase(liveSetup(t))) }
+
+func cellCase(region string) resource.TestCase {
 	first := fmt.Sprintf(liveCellConfig, region, "one", 1, 128)
 	second := fmt.Sprintf(liveCellConfig, region, "two", 2, 256)
-	resource.Test(t, resource.TestCase{
+	return resource.TestCase{
 		ProtoV6ProviderFactories: testFactories,
 		Steps: []resource.TestStep{
 			{
@@ -100,7 +101,7 @@ func TestLiveCell(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"secret_env"},
 			},
 		},
-	})
+	}
 }
 
 const liveBoxConfig = `
@@ -140,12 +141,13 @@ resource "aqs_box_port_mapping" "ssh" {
 }
 `
 
-func TestLiveBox(t *testing.T) {
-	region := liveSetup(t)
+func TestLiveBox(t *testing.T) { resource.Test(t, boxCase(liveSetup(t))) }
+
+func boxCase(region string) resource.TestCase {
 	first := fmt.Sprintf(liveBoxConfig, region, 1024, 1, true)
 	second := fmt.Sprintf(liveBoxConfig, region, 2048, 2, true)
 	third := fmt.Sprintf(liveBoxConfig, region, 2048, 2, false)
-	resource.Test(t, resource.TestCase{
+	return resource.TestCase{
 		ProtoV6ProviderFactories: testFactories,
 		Steps: []resource.TestStep{
 			{
@@ -197,5 +199,5 @@ func TestLiveBox(t *testing.T) {
 			},
 			{Config: third, ConfigPlanChecks: noChanges()},
 		},
-	})
+	}
 }
