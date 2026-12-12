@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 (December 12, 2026)
+
+- Fixed: an environment variable whose value is only known during the apply, such as another resource's attribute or a Terraform variable, made the plan fail with "Value Conversion Error". This affected `env` and `secret_env` of `aqs_container` and `variables` and `secret_variables` of `aqs_project_env`.
+- Fixed: when one apply changed a project's variables and the settings of one of its containers, the container could keep running with its old settings while Terraform reported the change as done. The two changes are now made one after the other, and a container that is being deployed is waited for before it is updated.
+
 ## 0.1.1 (December 12, 2026)
 
 Documentation only: the provider behaves as in 0.1.0.
