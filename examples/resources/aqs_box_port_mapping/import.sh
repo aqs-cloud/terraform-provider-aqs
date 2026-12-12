@@ -1,0 +1,1 @@
+terraform import aqs_box_port_mapping.ssh prj_abc123/map_def456

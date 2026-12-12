@@ -1,0 +1,1 @@
+terraform import aqs_box_gateway.web prj_abc123/bgw_def456
