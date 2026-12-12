@@ -1,0 +1,7 @@
+/terraform-provider-aqs
+/dist/
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+crash.log
